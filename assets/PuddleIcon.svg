@@ -1,0 +1,124 @@
+<svg width="1024" height="1024" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="16" y="16" width="224" height="224" rx="52"/>
+    </clipPath>
+    <!-- Light Liquid Glass Sky/Glacier Backdrop -->
+    <linearGradient id="bgLight" x1="20" y1="14" x2="236" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7FBFF"/>
+      <stop offset="46%" stop-color="#D7E9F9"/>
+      <stop offset="100%" stop-color="#8EBCE4"/>
+    </linearGradient>
+    <!-- Soft Luminous Halo behind Duck -->
+    <radialGradient id="haloLight" cx="52%" cy="44%" r="54%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="62%" stop-color="#EBF5FD" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#9CC6EA" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Classic Rubber Duck Body Gradient -->
+    <radialGradient id="duckBody" cx="42%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#FFF9CC"/>
+      <stop offset="46%" stop-color="#FFD658"/>
+      <stop offset="85%" stop-color="#F1A722"/>
+      <stop offset="100%" stop-color="#D48414"/>
+    </radialGradient>
+    <!-- Sculpted Teardrop Wing -->
+    <linearGradient id="duckWing" x1="90" y1="138" x2="144" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE88A"/>
+      <stop offset="100%" stop-color="#E5981D"/>
+    </linearGradient>
+    <!-- Rounded Tangerine Beak -->
+    <linearGradient id="duckBeak" x1="164" y1="88" x2="202" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFBE5C"/>
+      <stop offset="65%" stop-color="#F57D24"/>
+      <stop offset="100%" stop-color="#DA5E14"/>
+    </linearGradient>
+    <!-- Rosy Cheek -->
+    <radialGradient id="cheek" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF826E" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#FF826E" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Translucent Light Liquid Glass Water Overlay -->
+    <linearGradient id="glassWaterLight" x1="128" y1="176" x2="128" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.54"/>
+      <stop offset="36%" stop-color="#87BAE7" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#4882BA" stop-opacity="0.62"/>
+    </linearGradient>
+    <!-- Top Specular Glass Arc -->
+    <linearGradient id="topSheen" x1="128" y1="16" x2="128" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.64"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Outer Rim Specular Gradient -->
+    <linearGradient id="rimLight" x1="128" y1="16" x2="128" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#5389BE" stop-opacity="0.42"/>
+    </linearGradient>
+    <filter id="duckShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="7" stdDeviation="6.5" flood-color="#29527A" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <!-- Light frosted glacier backdrop -->
+    <rect x="16" y="16" width="224" height="224" fill="url(#bgLight)"/>
+    <rect x="16" y="16" width="224" height="224" fill="url(#haloLight)"/>
+
+    <!-- Back puddle ripple ring -->
+    <ellipse cx="122" cy="186" rx="84" ry="18" fill="#5D98CE" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.8"/>
+
+    <!-- Subtle warm golden reflection under water -->
+    <ellipse cx="118" cy="202" rx="48" ry="12" fill="#F6BC3E" fill-opacity="0.26"/>
+
+    <g filter="url(#duckShadow)">
+      <!-- Cute feather tuft on top of head -->
+      <path d="M120 56C116 44 127 39 132 49C137 44 143 49 136 56Z" fill="#FFEC94"/>
+
+      <!-- Lower smiling beak -->
+      <path d="M164 103C174 113 190 115 198 106C188 107 174 106 164 103Z" fill="#CC5812"/>
+      <!-- Upper curved beak -->
+      <path d="M163 88C178 85 199 90 204 98C207 104 197 109 182 109C171 109 163 105 162 98Z" fill="url(#duckBeak)"/>
+      <path d="M170 92C180 91 191 93 196 97" stroke="#FFF4D8" stroke-opacity="0.75" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Unified classic rubber duck silhouette -->
+      <path d="M132 54
+               C156 54 171 70 171 92
+               C171 108 162 118 153 123
+               C172 132 180 150 174 169
+               C166 187 144 193 114 193
+               C82 193 62 183 56 163
+               C51 147 48 134 53 122
+               C56 116 64 118 70 124
+               C79 132 94 134 107 129
+               C113 125 109 115 101 106
+               C93 97 93 80 101 68
+               C109 58 119 54 132 54Z"
+            fill="url(#duckBody)"/>
+
+      <!-- Sculpted teardrop wing -->
+      <path d="M95 147C112 139 140 144 146 158C150 168 137 178 115 178C94 178 83 168 85 156C86 151 90 149 95 147Z"
+            fill="url(#duckWing)" stroke="#FFF8D6" stroke-opacity="0.82" stroke-width="1.6"/>
+
+      <!-- Rosy cheek -->
+      <ellipse cx="137" cy="103" rx="10.5" ry="6" fill="url(#cheek)"/>
+
+      <!-- Glossy dark eye with dual catchlights -->
+      <circle cx="147" cy="86" r="8.6" fill="#1C1917"/>
+      <circle cx="144.3" cy="83.3" r="3.1" fill="#FFFFFF"/>
+      <circle cx="149.8" cy="88.6" r="1.4" fill="#FFFFFF" fill-opacity="0.88"/>
+    </g>
+
+    <!-- Foreground translucent light Liquid Glass water -->
+    <path d="M16 179C60 172 96 187 132 187C168 187 200 175 240 179V240H16V179Z" fill="url(#glassWaterLight)"/>
+    <path d="M22 180C62 174 98 188 132 188C168 188 198 176 234 180" stroke="#FFFFFF" stroke-opacity="0.86" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M56 202C88 210 154 210 186 201" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="2" stroke-linecap="round"/>
+    <path d="M90 218C108 222 142 222 160 218" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Top Liquid Glass specular dome -->
+    <path d="M16 16H240V66C186 46 70 46 16 66V16Z" fill="url(#topSheen)"/>
+  </g>
+
+  <!-- Crisp specular glass squircle border -->
+  <rect x="17" y="17" width="222" height="222" rx="51" stroke="url(#rimLight)" stroke-width="2.2"/>
+</svg>

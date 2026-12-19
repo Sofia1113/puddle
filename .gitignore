@@ -1,0 +1,6 @@
+/target/
+/dist/
+/.audit/
+.DS_Store
+*.dmg
+*.zip
