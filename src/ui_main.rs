@@ -209,7 +209,7 @@ impl MainWindowView {
                     .child(
                         div()
                             .text_sm()
-                            .text_color(if active { pal.accent } else { pal.text_primary })
+                            .text_color(if active { pal.accent_text } else { pal.text_primary })
                             .child(cat.label()),
                     )
                     .child(
@@ -251,7 +251,7 @@ impl MainWindowView {
                     .child(
                         div()
                             .text_sm()
-                            .text_color(if active { pal.accent } else { pal.text_secondary })
+                            .text_color(if active { pal.accent_text } else { pal.text_secondary })
                             .child(cat.label()),
                     )
                     .child(
@@ -365,7 +365,7 @@ impl MainWindowView {
                                 .rounded_full()
                                 .bg(pal.accent_soft)
                                 .text_xs()
-                                .text_color(pal.accent)
+                                .text_color(pal.accent_text)
                                 .child(item.category_label()),
                         )
                         .children(if pinned {
@@ -617,7 +617,7 @@ impl MainWindowView {
                         .border_color(pal.glass_border)
                         .hover(move |s| s.bg(pal.card_hover))
                         .text_xs()
-                        .text_color(if pinned { pal.accent } else { pal.text_secondary })
+                        .text_color(if pinned { pal.accent_text } else { pal.text_secondary })
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.toggle_pin(id, pinned, cx);
                         }))
@@ -758,7 +758,7 @@ impl Render for MainWindowView {
                                 .bg(pal.card_bg)
                                 .hover(move |s| s.bg(pal.card_hover))
                                 .text_xs()
-                                .text_color(if pinned { pal.accent } else { pal.text_secondary })
+                                .text_color(if pinned { pal.accent_text } else { pal.text_secondary })
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.toggle_pin(id, pinned, cx);
                                 }))
@@ -805,7 +805,7 @@ impl Render for MainWindowView {
                 top_row = top_row.child(
                     div()
                         .text_xs()
-                        .text_color(pal.accent)
+                        .text_color(pal.accent_text)
                         .child("置顶"),
                 );
             }
@@ -923,7 +923,7 @@ impl Render for MainWindowView {
                             .rounded_full()
                             .bg(pal.accent_soft)
                             .text_xs()
-                            .text_color(pal.accent)
+                            .text_color(pal.accent_text)
                             .child(msg)
                     })),
             )

@@ -1,7 +1,7 @@
 use crate::model::{now_unix, relative_time, ClipKind, ContentCategory, HistoryItem};
 use crate::pasteboard::Pasteboard;
 use crate::store::Store;
-use crate::theme::Palette;
+use crate::theme::{chinese_carving_layer, Palette};
 use crate::{
     close_own_window, ClearHistory, ConfirmPlainText, ConfirmSelection, CycleFilter,
     DeleteSelected, OpenMainWindow, OpenSettings, QuickPick1, QuickPick2, QuickPick3, QuickPick4,
@@ -11,10 +11,35 @@ use crate::{
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::*;
 
-const MAX_RENDER_ROWS: usize = 50;
-pub const PICKER_HEIGHT: f32 = 388.0;
+const MAX_RENDER_ROWS: usize = 100;
+pub const MAX_VISIBLE_ROWS: usize = 20;
+pub const PICKER_ROW_HEIGHT: f32 = 28.0;
+pub const PICKER_ROW_GAP: f32 = 2.0;
+pub const PICKER_HEADER_HEIGHT: f32 = 40.0;
+pub const PICKER_FOOTER_HEIGHT: f32 = 30.0;
+pub const PICKER_LIST_VPAD: f32 = 4.0;
+pub const PICKER_EMPTY_HEIGHT: f32 = 72.0;
+pub const PICKER_PREVIEW_MIN_HEIGHT: f32 = 240.0;
 pub const PREVIEW_PANEL_WIDTH: f32 = 264.0;
 pub const PREVIEW_GAP: f32 = 10.0;
+
+pub fn compute_picker_height(item_count: usize, preview_open: bool) -> f32 {
+    let chrome = PICKER_HEADER_HEIGHT + PICKER_FOOTER_HEIGHT + 2.0;
+    let list_h = if item_count == 0 {
+        PICKER_EMPTY_HEIGHT
+    } else {
+        let visible = item_count.min(MAX_VISIBLE_ROWS);
+        (visible as f32) * PICKER_ROW_HEIGHT
+            + (visible.saturating_sub(1) as f32) * PICKER_ROW_GAP
+            + PICKER_LIST_VPAD * 2.0
+    };
+    let total = chrome + list_h;
+    if preview_open {
+        total.max(PICKER_PREVIEW_MIN_HEIGHT)
+    } else {
+        total
+    }
+}
 
 pub struct ClipboardView {
     store: Store,
@@ -26,6 +51,7 @@ pub struct ClipboardView {
     pub(crate) selected: usize,
     category: ContentCategory,
     preview_open: bool,
+    last_window_size: (f32, f32),
 }
 
 impl ClipboardView {
@@ -53,6 +79,7 @@ impl ClipboardView {
                     }
                     this.selected = 0;
                     this.reload(cx);
+                    this.sync_window_size(window);
                 }
                 InputEvent::PressEnter { .. } => {
                     this.selected = 0;
@@ -76,13 +103,34 @@ impl ClipboardView {
             selected: 0,
             category: ContentCategory::All,
             preview_open: false,
+            last_window_size: (0.0, 0.0),
         };
         view.reload(cx);
+        view.last_window_size = view.target_size();
         view
     }
 
     fn query(&self, cx: &Context<Self>) -> String {
         self.input.read(cx).value().to_string()
+    }
+
+    fn target_size(&self) -> (f32, f32) {
+        let base_w = self.shared.borrow().settings.picker_width();
+        let w = if self.preview_open {
+            base_w + PREVIEW_GAP + PREVIEW_PANEL_WIDTH
+        } else {
+            base_w
+        };
+        let h = compute_picker_height(self.items.len(), self.preview_open);
+        (w, h)
+    }
+
+    fn sync_window_size(&mut self, window: &mut Window) {
+        let (w, h) = self.target_size();
+        if (self.last_window_size.0 - w).abs() > 0.5 || (self.last_window_size.1 - h).abs() > 0.5 {
+            self.last_window_size = (w, h);
+            window.resize(size(px(w), px(h)));
+        }
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
@@ -107,20 +155,15 @@ impl ClipboardView {
             return;
         }
         self.preview_open = !self.preview_open;
-        let base_w = self.shared.borrow().settings.picker_width();
-        let target_w = if self.preview_open {
-            base_w + PREVIEW_GAP + PREVIEW_PANEL_WIDTH
-        } else {
-            base_w
-        };
-        window.resize(size(px(target_w), px(PICKER_HEIGHT)));
+        self.sync_window_size(window);
         cx.notify();
     }
 
-    fn cycle_filter(&mut self, cx: &mut Context<Self>) {
+    fn cycle_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.category = self.category.next_in_picker();
         self.selected = 0;
         self.reload(cx);
+        self.sync_window_size(window);
     }
 
     fn copy_item(
@@ -197,36 +240,47 @@ impl ClipboardView {
 
     fn render_preview_pane(&self, pal: Palette, now: i64) -> Div {
         let selected_item = self.items.get(self.selected);
-        let mut card = div()
+        let mut inner = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .p_3()
+            .gap_2()
+            .overflow_hidden();
+
+        let shell = div()
+            .relative()
             .w(px(PREVIEW_PANEL_WIDTH))
             .h_full()
             .flex()
             .flex_col()
             .rounded(px(16.0))
-            .bg(pal.panel_bg)
+            .bg(pal.picker_bg)
             .border_1()
             .border_color(pal.glass_border)
             .shadow_2xl()
-            .p_3()
-            .gap_2()
             .overflow_hidden()
-            .child(div().h(px(1.0)).w_full().bg(pal.glass_highlight));
+            .child(chinese_carving_layer(pal));
 
         let Some(item) = selected_item else {
-            return card.child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .text_xs()
-                    .text_color(pal.text_muted)
-                    .child("暂无可预览内容"),
+            return shell.child(
+                inner.child(
+                    div()
+                        .flex_1()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_xs()
+                        .text_color(pal.text_muted)
+                        .child("暂无可预览内容"),
+                ),
             );
         };
 
         // Header
-        card = card.child(
+        inner = inner.child(
             div()
                 .flex()
                 .flex_row()
@@ -242,7 +296,7 @@ impl ClipboardView {
                         .rounded_full()
                         .bg(pal.accent_soft)
                         .text_xs()
-                        .text_color(pal.accent)
+                        .text_color(pal.text_primary)
                         .child(item.category_label()),
                 )
                 .child(
@@ -357,7 +411,7 @@ impl ClipboardView {
             }
         };
 
-        card = card.child(body);
+        inner = inner.child(body);
 
         // Footer stats
         let stats = match item.kind {
@@ -374,7 +428,7 @@ impl ClipboardView {
                 relative_time(item.last_used_at, now)
             ),
         };
-        card.child(
+        inner = inner.child(
             div()
                 .pt_2()
                 .border_t_1()
@@ -382,12 +436,16 @@ impl ClipboardView {
                 .text_xs()
                 .text_color(pal.text_muted)
                 .child(stats),
-        )
+        );
+
+        shell.child(inner)
     }
 }
 
 impl Render for ClipboardView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_window_size(window);
+
         let now = now_unix();
         let (mode, accent, base_w, paused) = {
             let s = self.shared.borrow();
@@ -402,12 +460,14 @@ impl Render for ClipboardView {
 
         let mut list = div()
             .id("picker-list-scroll")
+            .relative()
             .flex_1()
+            .min_h_0()
             .flex()
             .flex_col()
-            .gap(px(4.0))
-            .px_2()
-            .py_1()
+            .gap(px(PICKER_ROW_GAP))
+            .px(px(6.0))
+            .py(px(PICKER_LIST_VPAD))
             .overflow_y_scroll();
 
         if self.items.is_empty() {
@@ -417,7 +477,6 @@ impl Render for ClipboardView {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .py_8()
                     .text_xs()
                     .text_color(pal.text_muted)
                     .child(if paused {
@@ -433,13 +492,14 @@ impl Render for ClipboardView {
             let id = item.id;
             let mut row = div()
                 .id(("picker-row", idx))
+                .h(px(PICKER_ROW_HEIGHT))
+                .flex_shrink_0()
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap_2()
+                .gap(px(6.0))
                 .px_2()
-                .py_2()
-                .rounded(px(10.0))
+                .rounded(px(7.0))
                 .cursor_pointer()
                 .border_1()
                 .on_click(cx.listener(move |this, _ev, window, cx| {
@@ -447,43 +507,15 @@ impl Render for ClipboardView {
                 }));
 
             row = if selected {
-                row.bg(pal.card_selected)
-                    .border_color(pal.card_selected_border)
+                row.bg(pal.picker_card_selected)
+                    .border_color(pal.picker_card_selected_border)
             } else {
                 row.bg(rgba(0x00000000))
                     .border_color(rgba(0x00000000))
-                    .hover(move |s| s.bg(pal.card_hover))
+                    .hover(move |s| s.bg(pal.picker_card_hover))
             };
 
-            // Keycap 1..7
-            let badge: AnyElement = if idx < 7 {
-                div()
-                    .w(px(20.0))
-                    .h(px(20.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(6.0))
-                    .bg(if selected { pal.accent } else { pal.keycap_bg })
-                    .border_1()
-                    .border_color(if selected {
-                        pal.accent
-                    } else {
-                        pal.keycap_border
-                    })
-                    .text_xs()
-                    .text_color(if selected {
-                        pal.accent_fg
-                    } else {
-                        pal.text_muted
-                    })
-                    .child(format!("{}", idx + 1))
-                    .into_any_element()
-            } else {
-                div().w(px(20.0)).into_any_element()
-            };
-
-            // Compact type / swatch / thumbnail visual
+            // Compact type / swatch / thumbnail visual (no leading index numbers)
             let leading: Option<AnyElement> = match item.kind {
                 ClipKind::Image => {
                     let thumb = item
@@ -492,22 +524,22 @@ impl Render for ClipboardView {
                         .map(|rel| self.store.image_abs_path(rel));
                     Some(match thumb {
                         Some(path) => div()
-                            .w(px(28.0))
-                            .h(px(22.0))
-                            .rounded(px(5.0))
+                            .w(px(24.0))
+                            .h(px(18.0))
+                            .flex_shrink_0()
+                            .rounded(px(4.0))
                             .overflow_hidden()
                             .border_1()
                             .border_color(pal.glass_border)
                             .child(
                                 img(path)
-                                    .w(px(28.0))
-                                    .h(px(22.0))
+                                    .w(px(24.0))
+                                    .h(px(18.0))
                                     .object_fit(ObjectFit::Cover),
                             )
                             .into_any_element(),
                         None => div()
-                            .px(px(5.0))
-                            .py(px(1.0))
+                            .px(px(4.0))
                             .rounded(px(4.0))
                             .bg(pal.keycap_bg)
                             .text_xs()
@@ -518,8 +550,7 @@ impl Render for ClipboardView {
                 }
                 ClipKind::Files => Some(
                     div()
-                        .px(px(5.0))
-                        .py(px(1.0))
+                        .px(px(4.0))
                         .rounded(px(4.0))
                         .bg(pal.keycap_bg)
                         .text_xs()
@@ -531,8 +562,9 @@ impl Render for ClipboardView {
                     if let Some(hex) = item.color_rgb() {
                         Some(
                             div()
-                                .w(px(16.0))
-                                .h(px(16.0))
+                                .w(px(13.0))
+                                .h(px(13.0))
+                                .flex_shrink_0()
                                 .rounded_full()
                                 .bg(rgb(hex))
                                 .border_1()
@@ -542,24 +574,22 @@ impl Render for ClipboardView {
                     } else if item.is_code() {
                         Some(
                             div()
-                                .px(px(5.0))
-                                .py(px(1.0))
+                                .px(px(4.0))
                                 .rounded(px(4.0))
                                 .bg(pal.keycap_bg)
                                 .text_xs()
-                                .text_color(pal.accent)
-                                .child("</>")
-                                .into_any_element(),
+                                .text_color(pal.text_secondary)
+                                .child("</>"),
                         )
+                        .map(|d| d.into_any_element())
                     } else if item.is_link() {
                         Some(
                             div()
-                                .px(px(5.0))
-                                .py(px(1.0))
+                                .px(px(4.0))
                                 .rounded(px(4.0))
                                 .bg(pal.keycap_bg)
                                 .text_xs()
-                                .text_color(pal.accent)
+                                .text_color(pal.text_secondary)
                                 .child("链")
                                 .into_any_element(),
                         )
@@ -569,7 +599,7 @@ impl Render for ClipboardView {
                 }
             };
 
-            let max_chars = if base_w <= 325.0 { 26 } else { 34 };
+            let max_chars = if base_w <= 325.0 { 30 } else { 38 };
             let mut preview = item.preview();
             if preview.chars().count() > max_chars {
                 preview = format!(
@@ -585,22 +615,24 @@ impl Render for ClipboardView {
             };
 
             row = row
-                .child(badge)
                 .children(leading)
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .overflow_hidden()
-                        .text_sm()
+                        .whitespace_nowrap()
+                        .text_xs()
                         .text_color(pal.text_primary)
                         .child(preview),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .flex_shrink_0()
+                        .whitespace_nowrap()
+                        .text_size(px(11.0))
                         .text_color(if item.pinned {
-                            pal.accent
+                            pal.text_primary
                         } else {
                             pal.text_muted
                         })
@@ -611,34 +643,37 @@ impl Render for ClipboardView {
         }
 
         let main_card = div()
+            .relative()
             .w(px(base_w))
             .h_full()
             .flex()
             .flex_col()
             .rounded(px(16.0))
-            .bg(pal.window_bg)
+            .bg(pal.picker_bg)
             .border_1()
             .border_color(pal.glass_border)
             .shadow_2xl()
             .overflow_hidden()
-            .child(div().h(px(1.0)).w_full().bg(pal.glass_highlight))
+            .child(chinese_carving_layer(pal))
             // Top minimal search bar + Tab filter pill
             .child(
                 div()
+                    .relative()
+                    .h(px(PICKER_HEADER_HEIGHT))
+                    .flex_shrink_0()
                     .flex()
                     .flex_row()
                     .items_center()
                     .gap_2()
                     .px_3()
-                    .py_2()
                     .border_b_1()
                     .border_color(pal.divider)
                     .child(div().flex_1().min_w_0().child(Input::new(&self.input).appearance(false)))
                     .child(
                         div()
                             .id("picker-filter-pill")
-                            .h(px(26.0))
-                            .px_3()
+                            .h(px(24.0))
+                            .px_2()
                             .flex()
                             .items_center()
                             .justify_center()
@@ -647,70 +682,74 @@ impl Render for ClipboardView {
                             .bg(if self.category == ContentCategory::All {
                                 pal.keycap_bg
                             } else {
-                                pal.accent_soft
+                                pal.picker_card_selected
                             })
                             .border_1()
                             .border_color(if self.category == ContentCategory::All {
                                 rgba(0x00000000)
                             } else {
-                                pal.card_selected_border
+                                pal.picker_card_selected_border
                             })
-                            .hover(move |s| s.bg(pal.card_hover))
+                            .hover(move |s| s.bg(pal.picker_card_hover))
                             .text_xs()
                             .text_color(if self.category == ContentCategory::All {
                                 pal.text_secondary
                             } else {
-                                pal.accent
+                                pal.text_primary
                             })
-                            .on_click(cx.listener(|this, _, _, cx| this.cycle_filter(cx)))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.cycle_filter(window, cx);
+                            }))
                             .child(format!("Tab {}", self.category.short_label())),
                     ),
             )
-            // Compact list
+            // Compact auto-sized list (up to 20 visible rows, then scrolls)
             .child(list)
             // Ultra-minimal hint bar
             .child(
                 div()
+                    .relative()
+                    .h(px(PICKER_FOOTER_HEIGHT))
+                    .flex_shrink_0()
                     .flex()
                     .flex_row()
                     .items_center()
                     .justify_between()
                     .px_3()
-                    .py_2()
                     .border_t_1()
                     .border_color(pal.divider)
-                    .bg(pal.sidebar_bg)
+                    .bg(pal.picker_footer_bg)
                     .child(
                         div()
-                            .text_xs()
+                            .text_size(px(11.0))
                             .text_color(pal.text_muted)
                             .child("↵ 粘贴 · ⇧↵ 纯文本 · 点击外部关闭"),
                     )
                     .child(
                         div()
                             .id("picker-preview-toggle")
-                            .h(px(22.0))
+                            .h(px(20.0))
                             .px_2()
                             .flex()
                             .items_center()
                             .justify_center()
-                            .rounded(px(6.0))
+                            .rounded(px(5.0))
                             .cursor_pointer()
                             .bg(if self.preview_open {
-                                pal.accent_soft
+                                pal.picker_card_selected
                             } else {
                                 pal.keycap_bg
                             })
                             .border_1()
                             .border_color(if self.preview_open {
-                                pal.card_selected_border
+                                pal.picker_card_selected_border
                             } else {
                                 pal.keycap_border
                             })
-                            .hover(move |s| s.bg(pal.card_hover))
-                            .text_xs()
+                            .hover(move |s| s.bg(pal.picker_card_hover))
+                            .text_size(px(11.0))
                             .text_color(if self.preview_open {
-                                pal.accent
+                                pal.text_primary
                             } else {
                                 pal.text_secondary
                             })
@@ -745,12 +784,13 @@ impl Render for ClipboardView {
             .on_action(cx.listener(|this, _: &ConfirmPlainText, window, cx| {
                 this.copy_selected(true, window, cx);
             }))
-            .on_action(cx.listener(|this, _: &DeleteSelected, _w, cx| {
+            .on_action(cx.listener(|this, _: &DeleteSelected, window, cx| {
                 if let Some(item) = this.items.get(this.selected) {
                     let id = item.id;
                     let _ = this.store.delete(id);
                     this.shared.borrow_mut().reload_pending = true;
                     this.reload(cx);
+                    this.sync_window_size(window);
                 }
             }))
             .on_action(cx.listener(|this, _: &TogglePinSelected, _w, cx| {
@@ -761,11 +801,12 @@ impl Render for ClipboardView {
                     this.reload(cx);
                 }
             }))
-            .on_action(cx.listener(|this, _: &ClearHistory, _w, cx| {
+            .on_action(cx.listener(|this, _: &ClearHistory, window, cx| {
                 let _ = this.store.clear_unpinned();
                 this.selected = 0;
                 this.shared.borrow_mut().reload_pending = true;
                 this.reload(cx);
+                this.sync_window_size(window);
             }))
             .on_action(cx.listener(|_this, _: &OpenSettings, _w, _cx| {
                 crate::statusbar::request_settings();
@@ -776,8 +817,8 @@ impl Render for ClipboardView {
             .on_action(cx.listener(|this, _: &TogglePreview, window, cx| {
                 this.toggle_preview(window, cx);
             }))
-            .on_action(cx.listener(|this, _: &CycleFilter, _w, cx| {
-                this.cycle_filter(cx);
+            .on_action(cx.listener(|this, _: &CycleFilter, window, cx| {
+                this.cycle_filter(window, cx);
             }))
             .on_action(cx.listener(|this, _: &QuickPick1, w, cx| this.copy_index(0, false, w, cx)))
             .on_action(cx.listener(|this, _: &QuickPick2, w, cx| this.copy_index(1, false, w, cx)))
@@ -793,5 +834,28 @@ impl Render for ClipboardView {
         }
 
         root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[::core::prelude::v1::test]
+    fn picker_height_scales_with_count_and_caps_at_20() {
+        let h0 = compute_picker_height(0, false);
+        let h1 = compute_picker_height(1, false);
+        let h5 = compute_picker_height(5, false);
+        let h20 = compute_picker_height(20, false);
+        let h35 = compute_picker_height(35, false);
+
+        assert!(h0 > 100.0);
+        assert!(h1 < h5);
+        assert!(h5 < h20);
+        assert_eq!(h20, h35, "height must cap at 20 visible items");
+        assert!(
+            compute_picker_height(1, true) >= PICKER_PREVIEW_MIN_HEIGHT,
+            "preview mode must enforce readable minimum height"
+        );
     }
 }

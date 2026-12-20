@@ -37,6 +37,8 @@ cat > "$DIST/Contents/Info.plist" <<PLIST
     <string>0.1.0</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
+    <key>LSUIElement</key>
+    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

@@ -52,8 +52,6 @@ pub struct Settings {
     pub launch_at_login: bool,
     #[serde(default = "default_true")]
     pub show_status_bar: bool,
-    #[serde(default = "default_true")]
-    pub show_dock_icon: bool,
     #[serde(default = "default_window_position")]
     pub window_position: String,
     #[serde(default = "default_appearance_mode")]
@@ -80,7 +78,6 @@ impl Default for Settings {
             max_items: default_max_items(),
             launch_at_login: false,
             show_status_bar: true,
-            show_dock_icon: true,
             window_position: default_window_position(),
             appearance_mode: default_appearance_mode(),
             accent_theme: default_accent_theme(),

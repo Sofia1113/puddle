@@ -1,7 +1,7 @@
 use crate::settings;
 use crate::store::Store;
 use crate::theme::{AccentTheme, AppearanceMode, Palette};
-use crate::{apply_dock_icon_setting, SharedRef};
+use crate::SharedRef;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -129,12 +129,6 @@ impl SettingsView {
         }
     }
 
-    fn toggle_dock(&mut self, cx: &mut Context<Self>) {
-        let enabled = !self.shared.borrow().settings.show_dock_icon;
-        self.update_setting(cx, |s| s.show_dock_icon = enabled);
-        apply_dock_icon_setting(enabled);
-    }
-
     fn save_max(&mut self, cx: &mut Context<Self>) {
         let text = self.max_input.read(cx).value().to_string();
         let Ok(parsed) = text.trim().parse::<u64>() else {
@@ -230,17 +224,26 @@ fn card_box(pal: Palette) -> Div {
 
 fn preview_mini_card(title: &str, dark: bool, accent: AccentTheme) -> Div {
     let p = Palette::for_mode(dark, accent);
+    let surface_bg = if dark {
+        rgba(0x141B29EB)
+    } else {
+        rgba(0xF6F9FDE8)
+    };
+    let surface_border = if dark {
+        rgba(0xFFFFFF28)
+    } else {
+        rgba(0x0F172A1A)
+    };
     div()
         .flex_1()
         .flex()
         .flex_col()
         .rounded(px(12.0))
-        .bg(p.sidebar_bg)
+        .bg(surface_bg)
         .border_1()
-        .border_color(p.glass_border)
+        .border_color(surface_border)
         .shadow_sm()
         .overflow_hidden()
-        .child(div().h(px(1.0)).w_full().bg(p.glass_highlight))
         .child(
             div()
                 .flex()
@@ -261,7 +264,7 @@ fn preview_mini_card(title: &str, dark: bool, accent: AccentTheme) -> Div {
                                 .rounded_full()
                                 .bg(p.accent_soft)
                                 .text_xs()
-                                .text_color(p.accent)
+                                .text_color(p.accent_text)
                                 .child(accent.label()),
                         ),
                 )
@@ -279,22 +282,9 @@ fn preview_mini_card(title: &str, dark: bool, accent: AccentTheme) -> Div {
                         .border_color(p.card_selected_border)
                         .child(
                             div()
-                                .w(px(16.0))
-                                .h(px(16.0))
-                                .rounded(px(4.0))
-                                .bg(p.accent)
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .text_xs()
-                                .text_color(p.accent_fg)
-                                .child("1"),
-                        )
-                        .child(
-                            div()
                                 .text_xs()
                                 .text_color(p.text_primary)
-                                .child("Liquid Glass 实时预览"),
+                                .child("Liquid Glass 主题预览"),
                         ),
                 )
                 .child(
@@ -356,7 +346,7 @@ impl Render for SettingsView {
                     })
                     .hover(move |s| s.bg(if active { pal.card_selected } else { pal.card_hover }))
                     .text_sm()
-                    .text_color(if active { pal.accent } else { pal.text_primary })
+                    .text_color(if active { pal.accent_text } else { pal.text_primary })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.active_tab = tab;
                         cx.notify();
@@ -386,7 +376,7 @@ impl Render for SettingsView {
                     .rounded(px(9.0))
                     .bg(pal.accent_soft)
                     .text_xs()
-                    .text_color(pal.accent)
+                    .text_color(pal.accent_text)
                     .child(msg.clone()),
             );
         }
@@ -431,7 +421,7 @@ impl Render for SettingsView {
                             .child(
                                 div()
                                     .text_sm()
-                                    .text_color(if active { pal.accent } else { pal.text_primary })
+                                    .text_color(if active { pal.accent_text } else { pal.text_primary })
                                     .child(title),
                             )
                             .child(div().text_xs().text_color(pal.text_muted).child(desc)),
@@ -503,7 +493,7 @@ impl Render for SettingsView {
                                 div()
                                     .text_sm()
                                     .text_color(pal.text_primary)
-                                    .child("主题色（所有窗口统一生效）"),
+                                    .child("主题色（主界面液态玻璃配色 / 弹窗中式雕花色）"),
                             )
                             .child(accent_row),
                     )
@@ -824,39 +814,6 @@ impl Render for SettingsView {
                                                 this.toggle_status_bar(cx)
                                             }))
                                             .child(switch_el(settings.show_status_bar, pal)),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .justify_between()
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .flex_col()
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .text_color(pal.text_primary)
-                                                    .child("在程序坞显示图标"),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(pal.text_muted)
-                                                    .child("隐藏后仅保留菜单栏图标"),
-                                            ),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("toggle-dock")
-                                            .cursor_pointer()
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.toggle_dock(cx)
-                                            }))
-                                            .child(switch_el(settings.show_dock_icon, pal)),
                                     ),
                             )
                             .child(

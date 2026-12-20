@@ -156,36 +156,36 @@ fn visible_frame_containing(x: f64, y: f64) -> Option<(f64, f64, f64, f64)> {
     None
 }
 
+fn initial_picker_height(shared: &SharedRef) -> f32 {
+    let (db_path, images_dir) = {
+        let s = shared.borrow();
+        (s.db_path.clone(), s.images_dir.clone())
+    };
+    let count = Store::open(&db_path, images_dir)
+        .ok()
+        .and_then(|store| store.list("").ok())
+        .map(|items| items.len())
+        .unwrap_or(0);
+    ui_picker::compute_picker_height(count, false)
+}
+
 fn panel_bounds(cx: &mut App, shared: &SharedRef) -> Bounds<Pixels> {
     let w = shared.borrow().settings.picker_width();
-    let h = ui_picker::PICKER_HEIGHT;
-    let win_size = size(px(w), px(h));
+    let mut h = initial_picker_height(shared);
     let mode = shared.borrow().settings.window_position.clone();
     if mode == "center" {
-        return Bounds::centered(None, win_size, cx);
+        return Bounds::centered(None, size(px(w), px(h)), cx);
     }
     let pt = objc2_app_kit::NSEvent::mouseLocation();
     match visible_frame_containing(pt.x, pt.y) {
         Some(frame) => {
+            h = h.min((frame.3 as f32 - 40.0).max(160.0));
+            let win_size = size(px(w), px(h));
             let (ox, oy) = window_origin_at_cursor(pt.x, pt.y, w as f64, h as f64, frame);
             Bounds::new(Point::new(px(ox as f32), px(oy as f32)), win_size)
         }
-        None => Bounds::centered(None, win_size, cx),
+        None => Bounds::centered(None, size(px(w), px(h)), cx),
     }
-}
-
-pub(crate) fn apply_dock_icon_setting(show_dock: bool) {
-    use objc2::MainThreadMarker;
-    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
-    let Some(mtm) = MainThreadMarker::new() else {
-        return;
-    };
-    let app = NSApplication::sharedApplication(mtm);
-    app.setActivationPolicy(if show_dock {
-        NSApplicationActivationPolicy::Regular
-    } else {
-        NSApplicationActivationPolicy::Accessory
-    });
 }
 
 fn key_to_code(key: &str) -> Option<global_hotkey::hotkey::Code> {
@@ -611,13 +611,12 @@ fn main() {
     )));
 
     let shared_run = shared.clone();
-    gpui_kit::application().run(move |cx| {
-        gpui_kit::init(cx);
-        bind_clipboard_keys(cx);
-        {
-            let s = shared_run.borrow();
-            apply_dock_icon_setting(s.settings.show_dock_icon);
-        }
+    gpui_kit::application()
+        .with_windowing(WindowingRequest::Headless)
+        .run(move |cx| {
+            gpui_kit::init(cx);
+            bind_clipboard_keys(cx);
+            cx.set_activation_policy(ActivationPolicy::Accessory);
         if shared_run.borrow().settings.show_status_bar {
             let (paused, plain) = {
                 let s = shared_run.borrow();
