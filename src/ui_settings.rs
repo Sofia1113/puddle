@@ -1109,7 +1109,7 @@ impl Render for SettingsView {
                                 div()
                                     .text_xs()
                                     .text_color(pal.text_secondary)
-                                    .child("↑ / ↓ 选择条目 · ↵ 粘贴 · ⇧↵ 纯文本粘贴 · Esc 关闭"),
+                                    .child("↑ / ↓ 选择条目 · ↵ 粘贴 · ⇧↵ 纯文本粘贴 · 点击外部关闭"),
                             )
                             .child(
                                 div()

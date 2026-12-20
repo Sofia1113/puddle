@@ -144,7 +144,7 @@ fn keyboard_flow_pin_delete_escape() {
 
     cx.simulate_keystrokes(window, "escape");
     let still_open = view_handle.update(&mut cx, |_, _, _| ()).is_ok();
-    assert!(!still_open, "Escape must close the window");
+    assert!(still_open, "Escape must not close the quick picker window");
     cx.quit();
 }
 

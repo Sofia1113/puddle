@@ -3,7 +3,7 @@ use crate::pasteboard::Pasteboard;
 use crate::store::Store;
 use crate::theme::Palette;
 use crate::{
-    close_own_window, ClearHistory, CloseWindow, ConfirmPlainText, ConfirmSelection, CycleFilter,
+    close_own_window, ClearHistory, ConfirmPlainText, ConfirmSelection, CycleFilter,
     DeleteSelected, OpenMainWindow, OpenSettings, QuickPick1, QuickPick2, QuickPick3, QuickPick4,
     QuickPick5, QuickPick6, QuickPick7, SelectDown, SelectUp, SharedRef, TogglePinSelected,
     TogglePreview,
@@ -21,6 +21,7 @@ pub struct ClipboardView {
     shared: SharedRef,
     pub(crate) input: Entity<InputState>,
     _input_sub: Subscription,
+    _activation_sub: Subscription,
     pub(crate) items: Vec<HistoryItem>,
     pub(crate) selected: usize,
     category: ContentCategory,
@@ -59,11 +60,18 @@ impl ClipboardView {
                 _ => {}
             }
         });
+        let activation_sub = cx.observe_window_activation(window, |this, window, _cx| {
+            if !window.is_window_active() {
+                let shared = this.shared.clone();
+                close_own_window(window, &shared);
+            }
+        });
         let mut view = Self {
             store,
             shared,
             input,
             _input_sub: input_sub,
+            _activation_sub: activation_sub,
             items: Vec::new(),
             selected: 0,
             category: ContentCategory::All,
@@ -676,7 +684,7 @@ impl Render for ClipboardView {
                         div()
                             .text_xs()
                             .text_color(pal.text_muted)
-                            .child("↵ 粘贴 · ⇧↵ 纯文本 · Esc 关闭"),
+                            .child("↵ 粘贴 · ⇧↵ 纯文本 · 点击外部关闭"),
                     )
                     .child(
                         div()
@@ -736,12 +744,6 @@ impl Render for ClipboardView {
             }))
             .on_action(cx.listener(|this, _: &ConfirmPlainText, window, cx| {
                 this.copy_selected(true, window, cx);
-            }))
-            .on_action(cx.listener(|this, _: &CloseWindow, window, cx| {
-                let shared = this.shared.clone();
-                this.selected = 0;
-                close_own_window(window, &shared);
-                cx.notify();
             }))
             .on_action(cx.listener(|this, _: &DeleteSelected, _w, cx| {
                 if let Some(item) = this.items.get(this.selected) {

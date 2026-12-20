@@ -24,13 +24,13 @@
 ## 界面预览
 
 ### 主窗口 · 浅色晶透（冰川蓝主题）
-[docs/screenshots/main-light.png]
+<img src="docs/screenshots/main-light.png" alt="主窗口 · 浅色晶透（冰川蓝主题）" />
 
 ### 主窗口 · 深色曜石（极光紫主题）
-[docs/screenshots/main-dark.png]
+<img src="docs/screenshots/main-dark.png" alt="主窗口 · 深色曜石（极光紫主题）" />
 
 ### 偏好设置 · 液态玻璃与外观定制
-[docs/screenshots/settings-light.png]
+<img src="docs/screenshots/settings-light.png" alt="偏好设置 · 液态玻璃与外观定制" />
 
 ---
 
@@ -76,7 +76,7 @@
 | `Tab` | 在快速选单中循环切换内容类型筛选 |
 | `⌘P` | 置顶 / 取消置顶选中项 |
 | `⌘⌫` | 删除选中项 |
-| `Esc` | 关闭快速选单 |
+| 点击窗口外部 | 自动关闭快速选单 |
 
 ---
 

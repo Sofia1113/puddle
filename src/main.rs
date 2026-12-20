@@ -29,7 +29,6 @@ actions!(
         SelectDown,
         ConfirmSelection,
         ConfirmPlainText,
-        CloseWindow,
         DeleteSelected,
         TogglePinSelected,
         ClearHistory,
@@ -514,7 +513,6 @@ pub(crate) fn bind_clipboard_keys(cx: &mut App) {
             Unbind("input::DeleteToBeginningOfLine".into()),
             Some("Input"),
         ),
-        KeyBinding::new("escape", Unbind("input::Escape".into()), Some("Input")),
         KeyBinding::new("tab", Unbind("input::Tab".into()), Some("Input")),
     ]);
     cx.bind_keys([
@@ -522,7 +520,6 @@ pub(crate) fn bind_clipboard_keys(cx: &mut App) {
         KeyBinding::new("down", SelectDown, Some("ClipboardView")),
         KeyBinding::new("enter", ConfirmSelection, Some("ClipboardView")),
         KeyBinding::new("shift-enter", ConfirmPlainText, Some("ClipboardView")),
-        KeyBinding::new("escape", CloseWindow, Some("ClipboardView")),
         KeyBinding::new("cmd-backspace", DeleteSelected, Some("ClipboardView")),
         KeyBinding::new("cmd-p", TogglePinSelected, Some("ClipboardView")),
         KeyBinding::new("cmd-shift-delete", ClearHistory, Some("ClipboardView")),
